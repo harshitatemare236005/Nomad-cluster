@@ -1,0 +1,37 @@
+name: Nomad Deployment
+
+on:
+  push:
+    branches:
+      - main  # Or master
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+
+    steps:
+      # 1. Checkout repo
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      # 2. Install Nomad (if not already in PATH)
+      - name: Download Nomad
+        shell: powershell
+        run: |
+          Invoke-WebRequest -Uri "https://releases.hashicorp.com/nomad/1.10.5/nomad_1.10.5_windows_amd64.zip" -OutFile "nomad.zip"
+          Expand-Archive nomad.zip -DestinationPath $PWD
+          $env:PATH += ";$PWD"
+
+      # 3. Start Nomad agent and deploy job
+      - name: Start Nomad & Deploy Job
+        shell: powershell
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+          .\scripts\start-nomad.ps1
+
+      # 4. Optional: check job status
+      - name: Check Job Status
+        shell: powershell
+        run: |
+          & nomad.exe job status hello
